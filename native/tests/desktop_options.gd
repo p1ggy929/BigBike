@@ -20,6 +20,14 @@ func press(code: Key, down := true) -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
+func pad(code: JoyButton) -> void:
+	for down in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.pressed = down
+		event.button_index = code
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
 func view(label: String) -> void:
 	var until := Time.get_ticks_msec()+1100
 	while Time.get_ticks_msec()<until:
@@ -39,16 +47,39 @@ func run() -> void:
 	var room: Room = game.room
 	var editor: Options
 	var keys: Keys = game.local_input
-	if game.presentation:
-		game.presentation._toggle_panel()
-		game.presentation._show_desktop(true)
-		editor = game.presentation.desktop
-	else:
-		editor = Options.new()
-		game.add_child(editor)
-		editor.setup(keys,room)
+	var p = game.presentation
+	if not p:
+		p = preload("res://presentation/ride_presentation.gd").new()
+		game.add_child(p)
+		p.setup(game.get_node("Trail"),true,false)
+	await process_frame
+	var address: LineEdit = game.get_node("HUD").address
+	address.grab_focus()
+	press(KEY_M)
+	press(KEY_M,false)
+	check(not p.muted,"invite typing does not mute audio")
+	address.clear()
+	press(KEY_F6)
+	check(p.panel.visible and p.mute_button.has_focus(),"keyboard opens settings")
+	pad(JOY_BUTTON_DPAD_DOWN)
+	check(root.gui_get_focus_owner() is HSlider,"pad advances within settings")
+	press(KEY_LEFT)
+	check(p.ride_level < 0.8,"arrow adjusts the level")
+	press(KEY_ESCAPE)
+	check(not p.panel.visible and address.has_focus(),"settings return focus")
+	address.release_focus()
+	pad(JOY_BUTTON_BACK)
+	press(KEY_UP)
+	pad(JOY_BUTTON_A)
+	editor = p.desktop
+	check(editor.is_visible_in_tree() and editor.back.has_focus() and room.state==Room.State.HOME,"pad opens controls without choosing practice")
+	editor.capture("pedal")
+	pad(JOY_BUTTON_B)
+	check(editor.waiting.is_empty() and editor.is_visible_in_tree(),"pad cancels capture only")
 	await process_frame
 	editor.capture("pedal")
+	press(KEY_N)
+	check(editor.waiting=="pedal" and keys.keys.pedal==KEY_SPACE,"course key reserved")
 	press(KEY_C)
 	check(editor.waiting=="pedal" and not game.chase.shake,"reserved key intercepted")
 	press(KEY_S)
@@ -64,6 +95,15 @@ func run() -> void:
 	var restored := Keys.new()
 	restored.load_keys()
 	check(restored.keys==keys.keys and restored.hint("S 制动 空格 踩踏 AI")=="空格 制动 J 踩踏 AI","key labels round trip")
+	editor.sensitivity.select(2)
+	editor.invert.button_pressed = true
+	editor.hints.button_pressed = false
+	restored.load_keys()
+	check(restored.deadzone==2 and restored.invert and not restored.show_hints,"preferences persisted")
+	check(not game.get_node("HUD").hints,"HUD follows preference")
+	editor.reset_pad.pressed.emit()
+	restored.load_keys()
+	check(restored.deadzone==0 and not restored.invert and restored.show_hints and restored.keys.pedal==KEY_J,"independent restore")
 	editor.capture("reset")
 	editor.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(editor.waiting.is_empty(),"blur cancels capture")
@@ -78,7 +118,7 @@ func run() -> void:
 		editor.resize(1)
 		await view("window")
 		check(root.mode==Window.MODE_WINDOWED,"back to window")
-		game.presentation._toggle_panel()
+	p._toggle_panel()
 	room.start_practice()
 	room.act("ready",1)
 	for i in 3:

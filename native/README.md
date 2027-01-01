@@ -20,7 +20,11 @@ V0.4 的松岭训练场包含左右两个不同半径的弯道、三种路面、
 
 从「选择地图」进入松岭训练场、林间桥或雾岭栈道。双人入房前选择同一地图。双方跑完林间桥或雾岭后按 N 或手柄 X 选另一关，再按一次撤销。双方选项一致后加载，等慢端就绪才倒数。加载时按 Esc 或手柄 B 取消。超过 15 秒会退回原界面。雾岭栈道的 AI 会在碎石坡收脚，湿滑 S 弯要小幅压弯，回到硬土后交替发力爬坡。可从仓库根目录执行 `godot --path native res://levels/mist_ridge.tscn`。从林间桥创建私房。若该房已切到雾岭，新加入者先选雾岭再输入房间码。
 
-F6 可以选择流畅、均衡、精细三档画质，默认均衡。镜头震动独立保存，C 键和开关同步。进入「窗口与按键」可选全屏或四种窗口尺寸，放不下时自动缩小。大厅或练习暂停时点选动作，按字母或空格完成改键，Esc 取消。B、C、H、M、Q、T 留给已有快捷键。踩踏、制动、下压、左右压弯与共同复位不可重复。改键写到本机 `user://keyboard.cfg`。下文示例均按默认键位。
+F6 可以选择流畅、均衡、精细三档画质，默认均衡。镜头震动独立保存，C 键和开关同步。进入「窗口、按键与手柄」可选全屏或四种窗口尺寸，放不下时自动缩小。大厅或练习暂停时点选动作，按字母或空格完成改键，Esc 取消。B、C、H、M、N、Q、T 留给已有快捷键。踩踏、制动、下压、左右压弯与共同复位不可重复。改键写到本机 `user://keyboard.cfg`。下文示例均按默认键位。旧档中已分配的 N 可继续用于骑行，结算时用于换关。
+
+- 主页、大厅或暂停页按 F6 或手柄 Back 打开设置。上下来回选项，左右调整，Enter / A 确认，Esc / B 返回。练习中打开设置会暂停。联机骑行时游戏继续，保持原有操控，Back 仍用来开关协作信号。
+- 「窗口、按键与手柄」中的标准、中、大三档分别在 RT 达到 10%、20%、35% 时起踩，释放阈值低 5 个百分点。LT 制动阈值为 32%、42%、52%，摇杆水平压弯为 45%、55%、65%。漂移或误踩时试试更大的死区。反转只影响左摇杆，方向键仍按自己一侧压弯。
+- H 或手柄 X 开关教学提示。危险倒计时和重新起步指引始终保留。死区、反转和提示存在本机 `user://controls.cfg`。「恢复手柄与提示」不改变键盘和个人成绩。详见[输入复测](../docs/qa/V0.9-02.md)。
 
 ## 林间桥
 
@@ -177,7 +181,7 @@ python3 tools/room_service.py --app "$GODOT" --project native --runtime "$TMPDIR
 
 另外启动两个相同构建的客户端，选择林间桥。第一人点「创建私房」，第二人输入大厅中显示的 8 位码再点「加入房间」。两人各选一条腿并准备。断线回座请在原窗口点「重新连接」。默认邀请有效 10 分钟，在场双方可以继续骑行。运行目录中创建空文件 stop 或在终端按 Ctrl+C 停服。服务重启后需要重新建房。
 
-如需搭配已导出的客户端，把上面命令中的 `--project native` 换成 `--pack "$BB_OUT/0.8.0-coop1/Release/linux/BigBikeServer.pck"`，与同版客户端匹配。Linux 导出使用 `tools/build.sh 0.8.0-coop1 Release linux`，包含本地目录脚本、服务端和独立资源包。加密演练、端口和回退见[部署说明](../docs/qa/V0.6-03.md)。
+如需搭配已导出的客户端，把上面命令中的 `--project native` 换成 `--pack "$BB_OUT/0.9.0-desktop2/Release/linux/BigBikeServer.pck"`，与同版客户端匹配。Linux 导出使用 `tools/build.sh 0.9.0-desktop2 Release linux`，包含本地目录脚本、服务端和独立资源包。加密演练、端口和回退见[部署说明](../docs/qa/V0.6-03.md)。
 
 ## 桌面构建
 
@@ -185,14 +189,14 @@ python3 tools/room_service.py --app "$GODOT" --project native --runtime "$TMPDIR
 
 ```powershell
 $env:GODOT = 'C:\Godot\Godot_v4.5.1-stable_win64.exe'
-./tools/build.ps1 0.8.0-coop1 Release windows
+./tools/build.ps1 0.9.0-desktop2 Release windows
 ```
 
 macOS 终端可从同一份源码生成两个平台的包。
 
 ```sh
 export GODOT=/Applications/Godot.app/Contents/MacOS/Godot
-tools/build.sh 0.8.0-coop1 Release both
+tools/build.sh 0.9.0-desktop2 Release both
 ```
 
 参数顺序为构建号、Debug 或 Release、windows / macos / both。省略目标时构建当前平台。默认写到 builds/构建号/模式/平台/，可用 BB_OUT 替换目录前缀。输出包含 manifest.json 和导出日志。Windows 上导出 Mac 目标使用 ZIP 保留执行权限。Mac 使用本地临时签名，公开发行仍需签名及公证。

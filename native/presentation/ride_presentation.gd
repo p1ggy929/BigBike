@@ -28,6 +28,8 @@ var sunlight: DirectionalLight3D
 var shake_button: CheckButton
 signal shake_changed(enabled: bool)
 var persist := true
+const Navigation = preload("res://menu_navigation.gd")
+var restore_focus: WeakRef
 
 func setup(trail: Node3D, forest: bool, read_preferences := true) -> void:
 	persist = read_preferences and not settings_path.is_empty()
@@ -160,12 +162,12 @@ func _build_panel(forest: bool) -> void:
 	panel = PanelContainer.new()
 	root.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	panel.offset_left = -324
+	panel.offset_left = -362
 	panel.offset_right = -12
 	panel.offset_bottom = -50
-	panel.offset_top = -465
+	panel.offset_top = -568
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("10252ef5")
+	style.bg_color = Color("10252efd")
 	style.border_color = Color("65858b")
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(10)
@@ -234,7 +236,7 @@ func _build_panel(forest: bool) -> void:
 		hint.modulate = Color("b7cdd0")
 		list.add_child(hint)
 	var open := Button.new()
-	open.text = "窗口与按键  →"
+	open.text = "窗口、按键与手柄  →"
 	open.focus_mode = Control.FOCUS_NONE
 	open.pressed.connect(_show_desktop.bind(true))
 	list.add_child(open)
@@ -243,12 +245,24 @@ func _build_panel(forest: bool) -> void:
 	desktop.back.pressed.connect(_show_desktop.bind(false))
 	desktop.hide()
 	panel.hide()
+	for widget in panel.find_children("*","Control",true,false):
+		if widget is BaseButton or widget is HSlider:
+			widget.focus_mode = Control.FOCUS_CLICK
+			var outline := StyleBoxFlat.new()
+			outline.draw_center = false
+			outline.set_border_width_all(2)
+			outline.set_corner_radius_all(5)
+			outline.border_color = Color("ffca74")
+			widget.add_theme_stylebox_override("focus",outline)
+	desktop.room.changed.connect(_state_changed)
 
 func _show_desktop(enabled: bool) -> void:
 	main_settings.visible = not enabled
 	desktop.visible = enabled
 	if enabled:
 		desktop.refresh()
+	if panel.visible and desktop.can_edit():
+		_focus_first()
 
 func _weather_selected(v: int) -> void:
 	auto_weather = v == Effects.WEATHER_NAMES.size()
@@ -278,17 +292,93 @@ func _slider(list: VBoxContainer, title: String, value: float, change: Callable)
 	row.add_child(percent)
 	slider.value_changed.connect(func(v: float): percent.text="%d%%" % roundi(v*100); change.call(v))
 
+func _state_changed() -> void:
+	if panel.visible and not desktop.can_edit():
+		_close_panel()
+
+func _focus_first() -> void:
+	var first: Control = desktop.back if desktop.visible else mute_button
+	first.grab_focus()
+
+func _close_panel() -> void:
+	panel.hide()
+	_show_desktop(false)
+	var old = restore_focus.get_ref() if restore_focus else null
+	restore_focus = null
+	if old is Control and old.is_visible_in_tree() and desktop.can_edit():
+		old.grab_focus()
+
 func _toggle_panel() -> void:
-	panel.visible = not panel.visible
-	if not panel.visible:
-		_show_desktop(false)
+	if panel.visible:
+		_close_panel()
+		return
+	if desktop.room.practice:
+		desktop.room.pause_practice()
+	var owner := get_viewport().gui_get_focus_owner()
+	restore_focus = weakref(owner) if owner else null
+	if owner:
+		owner.release_focus()
+	for widget in panel.find_children("*","Control",true,false):
+		if widget is BaseButton or widget is HSlider:
+			widget.focus_mode = Control.FOCUS_CLICK if desktop.can_edit() else Control.FOCUS_NONE
+	panel.show()
+	if desktop.can_edit():
+		_focus_first()
+
+func _navigate(action: String) -> void:
+	if action == "back":
+		if desktop.visible:
+			_show_desktop(false)
+		else:
+			_close_panel()
+		return
+	var choices: Array[Control] = []
+	for widget in panel.find_children("*","Control",true,false):
+		if widget.is_visible_in_tree() and ((widget is BaseButton and not widget.disabled) or widget is HSlider):
+			choices.append(widget)
+	var owner := get_viewport().gui_get_focus_owner()
+	var index := choices.find(owner)
+	if index < 0:
+		_focus_first()
+		return
+	var step := -1 if action in ["up","prev","left"] else 1
+	if action in ["up","down","prev","next"]:
+		choices[posmod(index+step,choices.size())].grab_focus()
+	elif owner is OptionButton and action in ["left","right","accept"]:
+		var selected := posmod(owner.selected+step,owner.item_count)
+		owner.select(selected)
+		owner.item_selected.emit(selected)
+	elif owner is HSlider and action in ["left","right"]:
+		owner.value += step*owner.step
+	elif action == "accept" and owner is BaseButton:
+		if owner.toggle_mode:
+			owner.button_pressed = not owner.button_pressed
+		else:
+			owner.pressed.emit()
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_F6:
-			_toggle_panel()
+	var key: bool = event is InputEventKey and event.pressed and not event.echo
+	var pad: bool = event is InputEventJoypadButton and event.pressed
+	if (key and event.keycode == KEY_F6) or (pad and event.button_index == JOY_BUTTON_BACK and desktop.can_edit()):
+		_toggle_panel()
+		get_viewport().set_input_as_handled()
+		return
+	if panel.visible:
+		var action := Navigation.intent(event)
+		if desktop.can_edit() and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+			if not action.is_empty():
+				_navigate(action)
+			elif key and event.keycode == KEY_M:
+				muted = not muted
+				_changed()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_M:
-			muted = not muted
-			_changed()
+			return
+		if action == "back":
+			_close_panel()
 			get_viewport().set_input_as_handled()
+			return
+	# A directory invite may contain M. Respect text entry.
+	if key and event.keycode == KEY_M and not get_viewport().gui_get_focus_owner() is LineEdit:
+		muted = not muted
+		_changed()
+		get_viewport().set_input_as_handled()

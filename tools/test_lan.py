@@ -44,7 +44,28 @@ parser.add_argument('--cycles', type=int, default=10)
 parser.add_argument('--pair-dir', type=Path, help='Keep opt-in, filtered comparison logs for the two riders')
 parser.add_argument('--mixed-quality',action='store_true',help='Mute both visible forest clients, low and high quality')
 parser.add_argument('--capture-dir',type=Path,help='Run visible windows and save paired screenshots here')
+parser.add_argument('--bench-dir', type=Path, help='New directory for rendered host metrics, park or forest campaign')
+parser.add_argument('--bench-quality', type=int, choices=(0,1,2), default=1)
+parser.add_argument('--previous-app',type=Path,help='Compare two local exports, including wrong course and swapped host')
+parser.add_argument('--upgrade-from',type=Path,help='Rehearse install and rollback with a previous standalone build')
 args = parser.parse_args()
+if args.upgrade_from:
+    if any(value for key,value in vars(args).items() if key not in ('app','upgrade_from','bench_quality','cycles')):
+        parser.error('--upgrade-from uses two standalone clients with no other modes')
+    if args.upgrade_from.samefile(args.app):
+        parser.error('Select two different builds')
+if args.previous_app:
+    if any(value for key,value in vars(args).items() if key not in ('app','previous_app','bench_quality','cycles')):
+        parser.error('--previous-app uses two standalone clients with no other modes')
+    if args.previous_app.samefile(args.app):
+        parser.error('Select two different builds')
+if args.bench_dir:
+    if args.route not in (None, 'forest') or any(value for key,value in vars(args).items()
+            if key not in ('app','project','bench_dir','bench_quality','route','cycles')):
+        parser.error('--bench-dir accepts only --app, --project, --bench-quality and optional --route forest')
+    args.campaign = bool(args.route)
+    args.bench_dir = args.bench_dir.resolve()
+    args.bench_dir.mkdir(parents=True)
 if args.mixed_quality and (not args.capture_dir or args.route not in ('forest','forest-jump')
                            or args.rooms or args.dedicated or args.profile or args.adventure
                            or args.signals_only or args.experience_only or args.retry_only):
@@ -118,7 +139,7 @@ def save_pairs(log):
 
 
 class Client:
-    def __init__(self, folder, name, udp=port, restart=False, route=None):
+    def __init__(self, folder, name, udp=port, restart=False, route=None, app=None):
         self.path = Path(folder) / name
         self.path.mkdir(exist_ok=restart)
         if restart:
@@ -129,8 +150,11 @@ class Client:
             quality = 0 if name == 'one' else 2
             (self.path/'presentation.cfg').write_text(f'[display]\nquality={quality}\n[audio]\nmute=true\n',encoding='utf-8')
         self.n = 0
-        cmd = [args.app.resolve(), '--log-file', self.path / 'godot.log']
-        if not args.capture_dir or name in ['spare', 'wrong']:
+        cmd = [(app or args.app).resolve(), '--log-file', self.path / 'godot.log']
+        if args.bench_dir and name == 'one':
+            cmd.extend(['--resolution','1920x1080','--disable-vsync'])
+            (self.path/'presentation.cfg').write_text(f'[display]\nquality={args.bench_quality}\n[audio]\nmute=true\n',encoding='utf-8')
+        elif not args.capture_dir or name in ['spare', 'wrong']:
             cmd.append('--headless')
         if args.project:
             cmd.extend(['--path', args.project.resolve()])
@@ -140,6 +164,8 @@ class Client:
         if route in ('forest', 'forest-jump'):
             cmd.append('res://levels/forest_bridge/forest_bridge.tscn')
         cmd.extend(['--', '--bb-test'])
+        if args.bench_dir and name == 'one':
+            cmd.append('--bb-desktop-trace')
         if args.gate_relay:
             cmd.append('--bb-try-gate')
         if args.route == 'forest-jump':
@@ -150,6 +176,9 @@ class Client:
             cmd.append('--bb-observe')
         self.p = subprocess.Popen(cmd, cwd=self.path, env=dict(os.environ, BB_QA_DIR=str(self.path),
                                   BB_QA_PORT=str(udp)), stdout=subprocess.DEVNULL)
+        if args.bench_dir and name == 'one':
+            from desktop_report import sample_memory
+            sample_memory(self.p, args.bench_dir)
         try:
             self.wait(timeout=30,state=0)
         except Exception:
@@ -192,6 +221,10 @@ class Client:
                 self.p.kill()
                 self.p.wait()
         log = (self.path/'godot.log').read_text(encoding='utf-8',errors='replace')
+        if args.bench_dir and self.path.name == 'one':
+            for filename in ('frames.csv','device.json','godot.log'):
+                if (self.path/filename).exists():
+                    shutil.copyfile(self.path/filename,args.bench_dir/filename)
         if args.pair_dir and self.path.name in ('one','two'):
             save_pairs(log)
             # Preserve the field-tool format as well as the per-run archive evidence.
@@ -718,6 +751,13 @@ def mountain(a, b):
         player.send('ready')
     for player in (a, b):
         player.wait(state=4, attempt=1)
+    if args.bench_dir and not args.route:
+        for p in (a,b):
+            p.send('drive')
+        runs = [p.wait(timeout=110, done=True, settled=1, cp=4, gate=24, falls=1) for p in (a,b)]
+        assert runs[0]['experience'] == runs[1]['experience'] and runs[0]['valid']==runs[1]['valid']
+        print('PASS two laps', runs[0]['experience'])
+        return
     if args.signals_only:
         signals(a, b)
         return
@@ -1137,7 +1177,7 @@ def suite(a,b,c=None):
     if args.experience_only:
         experience_only(a,b)
         return
-    if args.route:
+    if args.route or args.bench_dir:
         mountain(a,b)
         return
     if args.recovery_only:
@@ -1475,6 +1515,40 @@ def private_rooms(root):
         assert directory.returncode == 0 and all(results) and 'ERROR:' not in logs, logs[-800:]
 
 
+def compatibility(root):
+    for index,(host_app,guest_app,route,error) in enumerate((
+            (args.app,args.previous_app,'forest','版本不匹配'),
+            (args.previous_app,args.app,'forest','版本不匹配'),
+            (args.app,args.app,'mist','配置不一致'),
+            (args.app,args.app,'forest',''))):
+        clients = []
+        try:
+            host = Client(root,f'host-{index}',route='forest',app=host_app)
+            clients.append(host)
+            guest = Client(root,f'guest-{index}',route=route,app=guest_app)
+            clients.append(guest)
+            host.send('host')
+            host.wait(state=2)
+            guest.send('join 127.0.0.1')
+            if error:
+                notice = guest.wait(state=0)['notice']
+                assert error in notice, notice
+                host.wait(state=2,guest=0,authority=False)
+                print('PASS incompatible pair',index,notice)
+            else:
+                guest.wait(state=2)
+                for i,client in enumerate(clients,1):
+                    client.send(f'seat {i}')
+                for client in clients:
+                    client.wait(role=[1,2])
+                    client.send('ready')
+                for client in clients:
+                    client.wait(state=4,course='forest_bridge',min_tick=3)
+                print('PASS matching exports')
+        finally:
+            assert all([client.close() for client in clients])
+
+
 def restart_pair(root):
     players = []
     protected = ('progress.json','practice-v1.json','keyboard.cfg','presentation.cfg')
@@ -1593,6 +1667,13 @@ def restart_pair(root):
 
 
 with tempfile.TemporaryDirectory() as root:
+    if args.upgrade_from:
+        from upgrade_probe import run
+        run(Client,root,args.upgrade_from,args.app)
+        sys.exit(0)
+    if args.previous_app:
+        compatibility(root)
+        sys.exit(0)
     if args.resume_only:
         restart_pair(root)
         sys.exit(0)
@@ -1610,7 +1691,7 @@ with tempfile.TemporaryDirectory() as root:
     try:
         if server:
             server.health(players=0,bikes=0,port=port)
-        for name in (['one','two'] if args.foundation_only else ['one','two','wrong']):
+        for name in (['one','two'] if args.foundation_only or args.bench_dir else ['one','two','wrong']):
             clients.append(Client(root,name))
         if server:
             dedicated(server, *clients)
@@ -1630,5 +1711,8 @@ with tempfile.TemporaryDirectory() as root:
             raise RuntimeError('Native clients logged errors or failed to exit')
     if (not server or args.finish) and not args.experience_only and not args.signals_only and args.route in ('forest', 'forest-jump'):
         check_gate_pair(clients[0], clients[1])
+    if args.bench_dir:
+        from desktop_report import report
+        report(args.bench_dir, args.route, args.bench_quality)
     if args.pair_dir:
         check_observations()

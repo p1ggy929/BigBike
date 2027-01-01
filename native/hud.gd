@@ -82,6 +82,7 @@ var map_buttons: Array[Button] = []
 
 func setup(session: Room) -> void:
 	bindings = get_parent().local_input
+	hints = bindings.show_hints
 	room = session
 	intro_enabled = bool(get_tree().get_meta("bb_intro_enabled",true))
 	race_records.path = room.records.path.replace(RecordStore.FILENAME, "course-results-v1.json") if not room.records.path.is_empty() else ""
@@ -180,10 +181,15 @@ func show_pad(enabled: bool) -> void:
 	if not running:
 		refresh()
 
+func toggle_hints() -> void:
+	hints = not hints
+	if not bindings.save_options(bindings.deadzone,bindings.invert,hints):
+		push_warning("Hint preference could not be saved")
+
 func _ride_hint(message: String) -> String:
 	if not pad:
 		return bindings.hint(message)
-	return message.replace(" S", " LT").replace(" W", " A").replace("按 R", "按 Y")
+	return message.replace("空格","RT").replace(" S", " LT").replace(" W", " A").replace("按 R", "按 Y")
 
 func navigate(event: InputEvent) -> bool:
 	if room.state == Room.State.LOBBY and room.transfer.busy():
@@ -674,8 +680,8 @@ func _process(_delta: float) -> void:
 			meter.size.x = 557 * room.drill.progress(f, room.layout)
 			minimap.visible = hints and room.drill.mode == Drill.TURN
 	if pad:
-		controls.text = "RT 踩踏   左摇杆压弯   LT 刹车   A 下压   Y 复位   X 提示   Start " + ("暂停" if room.practice else "退出")
-	var tip := "等队友踩下" if f.leg != leg else "轮到你 · 按住空格或右扳机"
+		controls.text = "RT 踩踏   %s压弯   LT 刹车   A 下压   Y 复位   X 提示   Start " % ("反向摇杆" if bindings.invert else "左摇杆") + ("暂停" if room.practice else "退出")
+	var tip := "等队友踩下" if f.leg != leg else "轮到你 · 按住空格"
 	if room.practice and f.leg != leg:
 		tip = "AI 正在发力 · 准备接力" if f.active == 1-leg else "AI 滑行控速 · 保持方向"
 	if f.pending == leg:

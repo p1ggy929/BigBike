@@ -11,11 +11,15 @@ var notice := Label.new()
 var window_options := OptionButton.new()
 var back := Button.new()
 var defaults := Button.new()
+var sensitivity := OptionButton.new()
+var invert := CheckButton.new()
+var hints := CheckButton.new()
+var reset_pad := Button.new()
 
 func setup(input: Bindings, session: Room) -> void:
 	keys = input
 	room = session
-	add_theme_constant_override("separation",8)
+	add_theme_constant_override("separation",6)
 	back.text = "←  返回音画设置"
 	back.focus_mode = Control.FOCUS_NONE
 	add_child(back)
@@ -34,13 +38,29 @@ func setup(input: Bindings, session: Room) -> void:
 		key.pressed.connect(capture.bind(action))
 		line.add_child(key)
 		buttons[action] = key
+	var analog := row("扳机与摇杆死区")
+	for label in ["标准 · RT 10%","中 · RT 20%","大 · RT 35%"]:
+		sensitivity.add_item(label)
+	sensitivity.item_selected.connect(func(_i: int): _apply_options())
+	analog.add_child(sensitivity)
+	invert.text = "反转左摇杆水平方向"
+	invert.toggled.connect(func(_on: bool): _apply_options())
+	add_child(invert)
+	hints.text = "骑行提示 (H / X)"
+	hints.toggled.connect(func(_on: bool): _apply_options())
+	add_child(hints)
 	notice.add_theme_font_size_override("font_size",14)
 	notice.modulate = Color("ffbc78")
 	add_child(notice)
 	defaults.text = "恢复默认按键"
 	defaults.focus_mode = Control.FOCUS_NONE
 	defaults.pressed.connect(restore)
-	add_child(defaults)
+	var resets := HBoxContainer.new()
+	add_child(resets)
+	resets.add_child(defaults)
+	reset_pad.text = "恢复手柄与提示"
+	reset_pad.pressed.connect(func(): _save_options(0,false,true))
+	resets.add_child(reset_pad)
 	visibility_changed.connect(refresh)
 	room.changed.connect(refresh)
 	refresh()
@@ -54,6 +74,19 @@ func row(title: String) -> HBoxContainer:
 	line.add_child(label)
 	return line
 
+func _apply_options() -> void:
+	_save_options(sensitivity.selected,invert.button_pressed,hints.button_pressed)
+
+func _save_options(level: int, reverse: bool, enabled: bool) -> void:
+	if not can_edit():
+		refresh()
+		return
+	var saved := keys.save_options(level,reverse,enabled)
+	if saved:
+		room.get_parent().get_node("HUD").hints = enabled
+	refresh()
+	notice.text = "已保存 · 方向键不受反转影响" if saved else "无法保存，请检查目录权限"
+
 func can_edit() -> bool:
 	return room.state in [Room.State.HOME,Room.State.LOBBY]
 
@@ -62,7 +95,11 @@ func refresh() -> void:
 	for action in buttons:
 		buttons[action].text = Bindings.caption(keys.keys[action])
 		buttons[action].disabled = not can_edit()
-	defaults.disabled = not can_edit()
+	sensitivity.select(keys.deadzone)
+	invert.set_pressed_no_signal(keys.invert)
+	hints.set_pressed_no_signal(keys.show_hints)
+	for widget: BaseButton in [sensitivity,invert,hints,defaults,reset_pad]:
+		widget.disabled = not can_edit()
 	notice.text = "点击按键后按字母或空格" if can_edit() else "请在大厅或练习暂停时改键"
 	var window := get_window()
 	window_options.select(SIZES.size() if window.mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN] else SIZES.find(window.size))
@@ -101,7 +138,14 @@ func _notification(what: int) -> void:
 		refresh()
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or waiting.is_empty() or not event is InputEventKey:
+	if not is_visible_in_tree() or waiting.is_empty():
+		return
+	if event is InputEventJoypadButton:
+		if event.pressed and event.button_index == JOY_BUTTON_B:
+			refresh()
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey:
 		return
 	get_viewport().set_input_as_handled()
 	if not event.pressed or event.echo:

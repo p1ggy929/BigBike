@@ -14,8 +14,10 @@ def run(folder, name, fps=60):
     log = folder / f'{name}{fps}.log'
     cmd = [GODOT, '--path', ROOT / 'native', '--log-file', log,
            '--fixed-fps', str(fps), '--quit-after', '80000', '--script', f'res://tests/{name}.gd']
-    if name in ('desktop_options','level_catalog'):
+    if name in ('desktop_input','desktop_options','level_catalog'):
         cmd += ['--', '--bb-field']
+    if name == 'playtest_check':
+        cmd += ['--','--bb-field','--bb-playtest']
     if name == 'rejoin':
         cmd += ['--', '--bb-test']
     if name == 'rates' and os.environ.get('BB_DRAW') == '1':
@@ -39,6 +41,8 @@ def run(folder, name, fps=60):
         'b_storage': 'PASS b_storage',
         'b_retention': 'PASS b_retention',
         'relay': 'relay checks finished',
+        'woodland': 'PASS woodland',
+        'playtest_check': 'PASS playtest milestones',
         'desktop_options': 'desktop options checks finished',
         'desktop_input': 'desktop input checks finished',
         'turn_guide': 'guide checks finished',
@@ -129,8 +133,8 @@ if __name__ == '__main__':
         for test in ('bench', 'drive', 'replay', 'window', 'turn', 'brake', 'recovery',
                      'comfort', 'clock_sync', 'transport', 'feedback', 'network',
                      'course_modules', 'ride_config', 'rejoin', 'relay', 'b_identity', 'b_inputs', 'b_receiver', 'b_sync', 'b_profile', 'b_storage', 'b_retention', 'b_lifecycle', 'practice', 'practice_records',
-                     'desktop_input', 'desktop_options', 'turn_guide', 'guide_latency', 'trail_segments', 'trail_road', 'branches', 'trail_ride', 'forest_bridge', 'forest_obstacles', 'fork_balance', 'forest_environment', 'forest_gameplay', 'ride_experience',
-                     'level_catalog', 'coop_progress', 'rider_asset', 'rider_rig', 'ride_presentation'):
+                     'desktop_input', 'desktop_options', 'playtest_check', 'turn_guide', 'guide_latency', 'trail_segments', 'trail_road', 'branches', 'trail_ride', 'forest_bridge', 'forest_obstacles', 'fork_balance', 'forest_environment', 'forest_gameplay', 'ride_experience',
+                     'level_catalog', 'coop_progress', 'woodland', 'rider_asset', 'rider_rig', 'ride_presentation'):
             run(Path(work), test)
         compare_history(Path(work))
         compare(Path(work))

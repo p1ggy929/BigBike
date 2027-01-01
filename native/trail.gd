@@ -157,38 +157,87 @@ func _ready() -> void:
 			rod(Vector3(x, h, -5.6), Vector3(x, h, 5.6), 0.019, Color("382e28"))
 	_forest(rng)
 
+# The park and ridge share the same static, non-colliding scenery. Split it
+# by location so one visible tree does not submit every tree on the course.
+class Woodland:
+	var cells := {}
+	var meshes := {}
+	var materials := {}
+
+	func _init() -> void:
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = 1.0
+		trunk.bottom_radius = 1.0
+		trunk.radial_segments = 10
+		trunk.rings = 1
+		trunk.height = 1.0
+		var rock := SphereMesh.new()
+		rock.radial_segments = 16
+		rock.rings = 9
+		meshes[&"trunk"] = trunk
+		meshes[&"rock"] = rock
+		for kind in [&"crown",&"hill"]:
+			var cone := CylinderMesh.new()
+			cone.radial_segments = 7 if kind == &"crown" else 6
+			cone.top_radius = 0.0
+			cone.bottom_radius = 1.0
+			cone.height = 1.0
+			meshes[kind] = cone
+
+	func add(kind: StringName, pos: Vector3, size: Vector3, tint: Color, angle := 0.0) -> void:
+		var cell := Vector2i(floori(pos.x/48.0),floori(pos.z/48.0))
+		if not cells.has(cell):
+			cells[cell] = {}
+		var group: Dictionary = cells[cell]
+		if not group.has(tint):
+			group[tint] = {"mesh":meshes[kind],"items":[]}
+		var basis := Basis(Vector3.BACK,angle).scaled_local(size)
+		group[tint].items.append(Transform3D(basis,pos))
+
+	func attach(trail: Node3D) -> void:
+		for cell: Dictionary in cells.values():
+			for tint: Color in cell:
+				var batch := MultiMesh.new()
+				batch.transform_format = MultiMesh.TRANSFORM_3D
+				batch.mesh = cell[tint].mesh
+				var items: Array = cell[tint].items
+				batch.instance_count = items.size()
+				for i in items.size():
+					batch.set_instance_transform(i,items[i])
+				if not materials.has(tint):
+					var material := StandardMaterial3D.new()
+					material.albedo_color = tint
+					material.roughness = 0.72
+					materials[tint] = material
+				var node := MultiMeshInstance3D.new()
+				node.multimesh = batch
+				node.material_override = materials[tint]
+				trail.add_child(node)
+
 func _forest(rng: RandomNumberGenerator) -> void:
-	for s: int in [-1, 1]:
+	var wood := Woodland.new()
+	for s: int in [-1,1]:
 		for i in 160:
-			var pos := Vector3(s * rng.randf_range(7, 42), -4.9, rng.randf_range(-125, 26))
+			var pos := Vector3(s * rng.randf_range(7,42),-4.9,rng.randf_range(-125,26))
 			if (pos.z > -29 and absf(pos.x)<29) or (route and absf(pos.x)<12):
 				continue
-			var height := rng.randf_range(6.4, 15)
-			rod(pos, pos + Vector3.UP * height * 0.72, 0.12, Color("503425"))
+			var height := rng.randf_range(6.4,15)
+			wood.add(&"trunk",pos+Vector3.UP*height*0.36,Vector3(0.12,height*0.72,0.12),Color("503425"))
 			for layer in 3:
-				var crown := CylinderMesh.new()
-				crown.radial_segments = 7
-				crown.top_radius = 0
-				crown.bottom_radius = height * (0.24 - layer * 0.045)
-				crown.height = height * 0.48
-				shape(crown, pos + Vector3.UP * height * (0.41 + layer * 0.168),
-					Color("104637").lerp(Color("498348"), layer * 0.31))
+				var radius := height*(0.24-layer*0.045)
+				wood.add(&"crown",pos+Vector3.UP*height*(0.41+layer*0.168),Vector3(radius,height*0.48,radius),
+					Color("104637").lerp(Color("498348"),layer*0.31))
 		for i in 68:
-			var rock := Vector3(s * rng.randf_range(6.4, 15), -4.9, rng.randf_range(-110, 10))
-			var r := rng.randf_range(0.1, 1.1)
-			oval(rock, Vector3(r, r * 0.8, r * 1.5), Color("54625f")).rotation.z = r
+			var rock := Vector3(s*rng.randf_range(6.4,15),-4.9,rng.randf_range(-110,10))
+			var r := rng.randf_range(0.1,1.1)
+			wood.add(&"rock",rock,Vector3(r,r*0.8,r*1.5),Color("54625f"),r)
 	for i in 45:
-		var hill := CylinderMesh.new()
-		hill.radial_segments = 6
-		hill.top_radius = 0
-		hill.bottom_radius = rng.randf_range(12, 28)
-		hill.height = rng.randf_range(14, 38)
-		var peak := Vector3.BACK.rotated(Vector3.UP, TAU * i / 45) * rng.randf_range(70, 86) - Vector3.BACK * 48
-		shape(hill, peak, Color("587488"))
-		var snow := hill.duplicate() as CylinderMesh
-		snow.height *= 0.27
-		snow.bottom_radius *= 0.28
-		shape(snow, peak + Vector3.UP * hill.height * 0.366, Color("f4faff"))
+		var radius := rng.randf_range(12,28)
+		var height := rng.randf_range(14,38)
+		var peak := Vector3.BACK.rotated(Vector3.UP,TAU*i/45)*rng.randf_range(70,86)-Vector3.BACK*48
+		wood.add(&"hill",peak,Vector3(radius,height,radius),Color("587488"))
+		wood.add(&"hill",peak+Vector3.UP*height*0.366,Vector3(radius*0.28,height*0.27,radius*0.28),Color("f4faff"))
+	wood.attach(self)
 
 func show_gate(index: int) -> void:
 	beacon.visible = index >= 0 and index < layout.gate_count

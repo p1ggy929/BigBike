@@ -84,6 +84,10 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_pad_changed)
 	_update_camera()
 	print("BIGBIKE scene ready | ", Engine.get_version_info().string, " | ", OS.get_name(), " | ", Room.Info.BUILD, " t_ms=", Time.get_ticks_msec())
+	if "--bb-playtest" in OS.get_cmdline_user_args():
+		var clock := preload("res://tests/playtest_clock.gd").new()
+		add_child(clock)
+		clock.start(room)
 	if "--bb-observe" in OS.get_cmdline_user_args():
 		var observer := preload("res://net/ride_observer.gd").new()
 		observer.room = room
@@ -136,7 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_B and room.server and room.state == Room.State.LOBBY:
 			room.act("assist", (room.assist+1)%3)
 		if event.keycode == KEY_H:
-			$HUD.hints = not $HUD.hints
+			$HUD.toggle_hints()
 		if event.keycode == KEY_F3:
 			debug_contacts = not debug_contacts
 	if event is InputEventJoypadButton and event.pressed:
@@ -145,7 +149,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if room.practice:
 					room.pause_practice()
 					return
-			JOY_BUTTON_X: $HUD.hints = not $HUD.hints
+			JOY_BUTTON_X: $HUD.toggle_hints()
 	if room.state == Room.State.RUNNING:
 		local_input.input(event, room.seats[room.local_index()], room.act)
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):

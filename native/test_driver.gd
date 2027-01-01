@@ -154,6 +154,10 @@ func start(session: Node) -> void:
 		get_tree().quit(2)
 		return
 	room.port = int(OS.get_environment("BB_QA_PORT"))
+	if "--bb-desktop-trace" in OS.get_cmdline_user_args():
+		var trace := preload("res://tests/desktop_bench.gd").new()
+		add_child(trace)
+		trace.start(session,root)
 
 func _read_command() -> String:
 	var path := root.path_join(str(sequence) + ".cmd")

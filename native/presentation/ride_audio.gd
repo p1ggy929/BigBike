@@ -11,6 +11,7 @@ var gains := {}
 var cue_counts := {}
 var previous := {}
 var silent := false
+var environment_silent := false
 var stale := 0.0
 var forest := false
 var weather := 0
@@ -75,6 +76,9 @@ func _positioned(id: StringName, distance: float, unit: float) -> AudioStreamPla
 	return player
 
 func _gain(id: StringName, player: Node, target: float, pitch: float, dt: float) -> void:
+	# Muting the bus alone keeps looping WAV playbacks alive until the next audio mix.
+	if (silent if player.bus == RIDE else environment_silent):
+		return
 	var gain := lerpf(float(gains.get(id,0.0)),target,1.0-exp(-9.0*dt))
 	gains[id] = gain
 	player.volume_db = linear_to_db(maxf(gain,0.00032))
@@ -93,6 +97,17 @@ func _cue(id: StringName) -> void:
 
 func set_levels(ride: float, ambience: float, muted: bool) -> void:
 	silent = muted or ride <= 0.0
+	environment_silent = muted or ambience <= 0.0
+	for id in loops:
+		var player: AudioStreamPlayer = loops[id]
+		if (silent if player.bus == RIDE else environment_silent):
+			player.stop()
+			gains[id] = 0.0
+	if environment_silent and river != null:
+		river.stop()
+		waterfall.stop()
+		gains[&"river"] = 0.0
+		gains[&"waterfall"] = 0.0
 	if silent:
 		for player in cues.values():
 			player.stop()

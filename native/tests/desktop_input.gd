@@ -42,6 +42,10 @@ func axis(code: JoyAxis, value: float, device := 3) -> void:
 	Input.flush_buffered_events()
 
 func run() -> void:
+	if not "--bb-field" in OS.get_cmdline_user_args() or not OS.get_environment("BB_QA_DIR").is_absolute_path():
+		printerr("Use -- --bb-field and an isolated BB_QA_DIR")
+		quit(2)
+		return
 	var scene := (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	var room: Room = scene.get_node("Session")
@@ -81,6 +85,26 @@ func run() -> void:
 		room.tick_at = 0
 		room._process(0)
 	await physics_frame
+	var bindings = scene.local_input
+	check(bindings.save_options(2,true,true),"persist larger dead zone and reversed steering")
+	axis(JOY_AXIS_LEFT_X, 0.95)
+	axis(JOY_AXIS_TRIGGER_LEFT, 0.49)
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.34)
+	await physics_frame
+	check(not room.local_down and not room.bike.brakes[1] and not room.bike.handling.lean_keys[1],"high thresholds reject idle drift and opposite turn")
+	axis(JOY_AXIS_LEFT_X, -0.8)
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.36)
+	await physics_frame
+	check(room.local_down and room.bike.handling.lean_keys[1],"reversed right leg and analog edge")
+	axis(JOY_AXIS_TRIGGER_RIGHT, 0.31)
+	await physics_frame
+	check(room.local_down,"no pedal chatter on release boundary")
+	scene._on_pad_changed(3,false)
+	await physics_frame
+	check(not room.local_down and not room.bike.handling.lean_keys[1],"device release before reattach")
+	scene._on_pad_changed(3,true)
+	check(bindings.save_options(0,false,true),"return to standard")
+	var prior: int = room.bike.crank.attempts[1]
 	axis(JOY_AXIS_LEFT_X, -1)
 	axis(JOY_AXIS_TRIGGER_RIGHT, 0.03)
 	axis(JOY_AXIS_TRIGGER_LEFT, 0.2)
@@ -98,7 +122,7 @@ func run() -> void:
 	axis(JOY_AXIS_LEFT_X, 0.32)
 	await physics_frame
 	check(room.bike.brakes[1] and room.bike.handling.lean_keys[1], "hysteresis")
-	check(room.bike.crank.held[1] == 1 and room.bike.crank.attempts[1] == 1, "merged pedal")
+	check(room.bike.crank.held[1] == 1 and room.bike.crank.attempts[1] == prior+1, "merged pedal")
 	key(KEY_SPACE, false)
 	key(KEY_W, true)
 	button(JOY_BUTTON_DPAD_RIGHT, true, 4)
@@ -135,6 +159,9 @@ func run() -> void:
 	click(JOY_BUTTON_START)
 	await process_frame
 	check(room.paused and not hud.hints, "pause and hints")
+	var fresh := preload("res://ride/local_input.gd").new()
+	fresh.load_keys()
+	check(not fresh.show_hints,"pad shortcut persists for the next session")
 	click(JOY_BUTTON_B)
 	await process_frame
 	check(room.state == Room.State.HOME, "pad returns to menu")

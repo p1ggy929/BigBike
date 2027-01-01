@@ -110,6 +110,9 @@ func run() -> void:
 	var silent_frame := f.duplicate()
 	silent_frame.attempt = 4
 	p.update_presentation(silent_frame,true,f.position,0.016)
+	for player in a.loops.values() + [a.river,a.waterfall]:
+		check(not player.playing,"mute releases loop playback")
+	check(a.gains.values().max()==0.0,"muted snapshots do not restart loops")
 	silent_frame.tick += 2
 	silent_frame.jumps += 1
 	silent_frame.cp += 1
