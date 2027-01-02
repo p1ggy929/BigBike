@@ -1,6 +1,7 @@
 extends SceneTree
 ## Art-only contract: a loaded scene must contain visual batches without extra physics.
 const Forest = preload("res://levels/forest_bridge/forest_route.gd")
+const Vegetation = preload("res://levels/forest_bridge/forest_vegetation.gd")
 const Terrain = preload("res://levels/forest_bridge/forest_terrain.gd")
 var failed := false
 
@@ -29,7 +30,7 @@ func run() -> void:
 	check(count_nodes(trail,"DirectionalLight3D")==1,"single sunlight")
 	check(count_nodes(land,"PhysicsBody3D")==0 and count_nodes(land,"CollisionShape3D")==0,"decorations remain non-colliding")
 	var terrain: Terrain = land.get_node("Landscape")
-	var plants: Node = land.get_node("Vegetation")
+	var plants: Vegetation = land.get_node("Vegetation")
 	check(terrain.get_child_count()>=20,"chunked terrain")
 	check(plants.get_child_count()>=20,"spatial vegetation batches")
 	var instances := 0
@@ -38,6 +39,31 @@ func run() -> void:
 		if batch is MultiMeshInstance3D:
 			instances += batch.multimesh.instance_count
 	check(instances>2000,"tree, shrub, gravel and grass population")
+	# Repeat a transfer without retaining scene nodes or sharing local presentation.
+	var again := Vegetation.new()
+	again.build(terrain)
+	check(again.get_child_count()==plants.get_child_count(),"same spatial groups on return")
+	check(again.wind_material != plants.wind_material,"wind stays local")
+	for i in mini(again.get_child_count(),plants.get_child_count()):
+		var before: MultiMeshInstance3D = plants.get_child(i)
+		var after: MultiMeshInstance3D = again.get_child(i)
+		check(before != after and before.multimesh == after.multimesh,"reuse buffers only")
+		check(before.position == after.position and before.get_meta("plant_kind") == after.get_meta("plant_kind"),"unchanged vegetation")
+		check(before.material_override != after.material_override,"independent materials")
+		var distance := before.visibility_range_end
+		after.visibility_range_end = 4.0
+		check(before.visibility_range_end == distance,"independent draw distance")
+	again.free()
+	var changed := Forest.build()
+	changed.segments[0].width += 0.25
+	var other := Terrain.new()
+	other.build(changed)
+	var replacement := Vegetation.new()
+	replacement.build(other)
+	check(other.geometry_key != terrain.geometry_key,"route signature changed")
+	check(replacement.get_child(0).multimesh != plants.get_child(0).multimesh,"do not reuse mismatched buffers")
+	replacement.free()
+	other.free()
 	# Interpolate actual triangles from the 2m inner landscape grid. Check
 	# road centre and both edges along every segment, including both branches.
 	var max_delta := -INF

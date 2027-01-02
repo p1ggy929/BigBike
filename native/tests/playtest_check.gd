@@ -1,5 +1,5 @@
 extends SceneTree
-const Clock = preload("res://tests/playtest_clock.gd")
+const Clock = preload("res://presentation/playtest_clock.gd")
 const Room = preload("res://session.gd")
 
 func _initialize() -> void:

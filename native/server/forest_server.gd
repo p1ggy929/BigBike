@@ -93,7 +93,7 @@ func _process(_delta: float) -> void:
 	var lease_expired := not room.admissions.is_empty() and Time.get_unix_time_from_system() - FileAccess.get_modified_time(folder.path_join("lease")) > 30
 	if lease_expired or FileAccess.file_exists(folder.path_join("stop")):
 		stopping = true
-		room.leave()
+		room.leave("", true)
 		_health(false)
 		print("BB_SERVER stopped")
 		get_tree().quit()

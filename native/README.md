@@ -181,7 +181,7 @@ python3 tools/room_service.py --app "$GODOT" --project native --runtime "$TMPDIR
 
 另外启动两个相同构建的客户端，选择林间桥。第一人点「创建私房」，第二人输入大厅中显示的 8 位码再点「加入房间」。两人各选一条腿并准备。断线回座请在原窗口点「重新连接」。默认邀请有效 10 分钟，在场双方可以继续骑行。运行目录中创建空文件 stop 或在终端按 Ctrl+C 停服。服务重启后需要重新建房。
 
-如需搭配已导出的客户端，把上面命令中的 `--project native` 换成 `--pack "$BB_OUT/0.9.0-desktop2/Release/linux/BigBikeServer.pck"`，与同版客户端匹配。Linux 导出使用 `tools/build.sh 0.9.0-desktop2 Release linux`，包含本地目录脚本、服务端和独立资源包。加密演练、端口和回退见[部署说明](../docs/qa/V0.6-03.md)。
+如需搭配已导出的客户端，把上面命令中的 `--project native` 换成 `--pack "$BB_OUT/0.9.0-desktop5/Release/linux/BigBikeServer.pck"`，与同版客户端匹配。Linux 导出使用 `tools/build.sh 0.9.0-desktop5 Release linux`，包含本地目录脚本、服务端和独立资源包。加密演练、端口和回退见[部署说明](../docs/qa/V0.6-03.md)。
 
 ## 桌面构建
 
@@ -189,15 +189,17 @@ python3 tools/room_service.py --app "$GODOT" --project native --runtime "$TMPDIR
 
 ```powershell
 $env:GODOT = 'C:\Godot\Godot_v4.5.1-stable_win64.exe'
-./tools/build.ps1 0.9.0-desktop2 Release windows
+./tools/build.ps1 0.9.0-desktop5 Release windows
 ```
 
 macOS 终端可从同一份源码生成两个平台的包。
 
 ```sh
 export GODOT=/Applications/Godot.app/Contents/MacOS/Godot
-tools/build.sh 0.9.0-desktop2 Release both
+tools/build.sh 0.9.0-desktop5 Release both
 ```
+
+桌面导出排除 tests/ 下的回归场景和夹具。仅在显式测试参数下使用的采样与试玩计时脚本位于 presentation/。双窗口长测可运行 `python3 tools/test_lan.py --app "$APP" --soak-dir "$TMPDIR/soak"`，APP 指向导出程序。需保留显示和声音，默认累计 1800 秒双人骑行，另计倒数和换关时间。
 
 参数顺序为构建号、Debug 或 Release、windows / macos / both。省略目标时构建当前平台。默认写到 builds/构建号/模式/平台/，可用 BB_OUT 替换目录前缀。输出包含 manifest.json 和导出日志。Windows 上导出 Mac 目标使用 ZIP 保留执行权限。Mac 使用本地临时签名，公开发行仍需签名及公证。
 

@@ -1,0 +1,193 @@
+{
+  "active_s": 1823.113,
+  "clients": {
+    "one": {
+      "device": {
+        "build": "0.9.0-desktop5",
+        "cpu": "Apple M5",
+        "debug": false,
+        "dpi": 256,
+        "driver": "metal",
+        "engine": "4.5.1-stable (official)",
+        "gpu": "Apple M5 (Apple9)",
+        "logical": "(1280.0, 720.0)",
+        "physics_hz": 60,
+        "protocol": 14,
+        "quality": 1,
+        "scale": 2.0,
+        "startup_ms": 1312.743,
+        "system": "macOS 27.3.1",
+        "window": "(1280, 720)"
+      },
+      "frames_ms": {
+        "forest_bridge": {
+          "median": 14.6355,
+          "p95": 59.09,
+          "p99": 89.845,
+          "peak": 132.618
+        },
+        "idle": {
+          "median": 15.79,
+          "p95": 58.795,
+          "p99": 90.268,
+          "peak": 136.078
+        },
+        "mist_ridge": {
+          "median": 14.965,
+          "p95": 54.37,
+          "p99": 91.106,
+          "peak": 134.325
+        },
+        "new_countdown": {
+          "median": 15.47,
+          "p95": 60.338,
+          "p99": 93.667,
+          "peak": 132.088
+        },
+        "rejoin": {
+          "median": 16.318,
+          "p95": 58.631,
+          "p99": 90.384,
+          "peak": 131.484
+        },
+        "switch": {
+          "median": 11.29,
+          "p95": 136.541,
+          "p99": 161.987,
+          "peak": 184.311
+        }
+      },
+      "home_nodes": {
+        "count": 30,
+        "max": 1949,
+        "min": 1949
+      },
+      "rss_first_last_30_samples_median": [
+        593.67,
+        612.03
+      ],
+      "rss_mib": [
+        575.88,
+        614.2,
+        612.03
+      ],
+      "rss_samples": 2316,
+      "switch_build_ms": {
+        "forest_bridge": {
+          "median": 77.806,
+          "p95": 87.539,
+          "p99": 94.762,
+          "peak": 94.762
+        },
+        "mist_ridge": {
+          "median": 16.371,
+          "p95": 19.202,
+          "p99": 25.879,
+          "peak": 25.879
+        }
+      }
+    },
+    "two": {
+      "device": {
+        "build": "0.9.0-desktop5",
+        "cpu": "Apple M5",
+        "debug": false,
+        "dpi": 256,
+        "driver": "metal",
+        "engine": "4.5.1-stable (official)",
+        "gpu": "Apple M5 (Apple9)",
+        "logical": "(1280.0, 720.0)",
+        "physics_hz": 60,
+        "protocol": 14,
+        "quality": 1,
+        "scale": 2.0,
+        "startup_ms": 1239.974,
+        "system": "macOS 27.3.1",
+        "window": "(1280, 720)"
+      },
+      "frames_ms": {
+        "forest_bridge": {
+          "median": 14.625,
+          "p95": 58.53,
+          "p99": 89.608,
+          "peak": 132.009
+        },
+        "idle": {
+          "median": 15.759,
+          "p95": 59.159,
+          "p99": 90.488,
+          "peak": 140.901
+        },
+        "mist_ridge": {
+          "median": 15.054,
+          "p95": 55.5,
+          "p99": 89.966,
+          "peak": 135.131
+        },
+        "new_countdown": {
+          "median": 15.4555,
+          "p95": 60.283,
+          "p99": 100.365,
+          "peak": 140.52
+        },
+        "rejoin": {
+          "median": 16.422,
+          "p95": 58.742,
+          "p99": 90.418,
+          "peak": 142.773
+        },
+        "switch": {
+          "median": 11.213,
+          "p95": 141.36,
+          "p99": 150.907,
+          "peak": 165.15
+        }
+      },
+      "home_nodes": {
+        "count": 30,
+        "max": 1949,
+        "min": 1949
+      },
+      "rss_first_last_30_samples_median": [
+        592.26,
+        616.58
+      ],
+      "rss_mib": [
+        567.59,
+        616.73,
+        616.73
+      ],
+      "rss_samples": 2315,
+      "switch_build_ms": {
+        "forest_bridge": {
+          "median": 78.319,
+          "p95": 82.523,
+          "p99": 96.76,
+          "peak": 96.76
+        },
+        "mist_ridge": {
+          "median": 15.9175,
+          "p95": 19.325,
+          "p99": 20.173,
+          "peak": 20.173
+        }
+      }
+    }
+  },
+  "cycles": 30,
+  "elapsed_s": 2341.701,
+  "udp": [
+    {
+      "in_bytes": 42921587,
+      "out_bytes": 42949990,
+      "resets": 0,
+      "samples": 2335
+    },
+    {
+      "in_bytes": 42925801,
+      "out_bytes": 42947441,
+      "resets": 0,
+      "samples": 2335
+    }
+  ]
+}

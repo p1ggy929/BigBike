@@ -1,0 +1,10 @@
+{
+  "build": "0.8.0-coop1",
+  "protocol": 14,
+  "source_sha256": "c7050b4b2837aaca3a2dacc79ebe95e2720dc389d6efe283649d9fee8e0a40ec",
+  "archives": {
+    "BigBike-0.8.0-coop1-Linux.tar.gz": "6c85b899c9f6bb4c89b916f3c6c87c831fe199a15919772c98619d4628509155",
+    "BigBike-0.8.0-coop1-Windows.zip": "8e5141c11f650f30655c43e60169efc0f917bc193de9266ab1544672b1b68d49",
+    "BigBike-0.8.0-coop1-macOS.zip": "b87e76ab12fa3bb2293b26c5bd34d5027cf2e0176e5ee5078c58538bb5b1b7bd"
+  }
+}

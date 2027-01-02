@@ -1,6 +1,16 @@
 extends Node3D
 ## Deterministic, spatially batched visual vegetation. Only the trail owns collision.
 const Terrain = preload("res://levels/forest_bridge/forest_terrain.gd")
+# Like the ground cache, retain only the latest route's immutable buffers.
+# Wind, visibility, quality settings and nodes always belong to the current scene.
+class Batch:
+	var kind: StringName
+	var origin: Vector3
+	var mesh: MultiMesh
+
+static var _key := ""
+static var _batches: Array[Batch] = []
+
 var rng := RandomNumberGenerator.new()
 var groups := {}
 var meshes := {}
@@ -13,6 +23,12 @@ func build(terrain: Terrain) -> void:
 	material.roughness = 1
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wind_material.shader = preload("res://presentation/vegetation_wind.gdshader")
+	if terrain.geometry_key == _key and not _batches.is_empty():
+		for batch in _batches:
+			_attach(batch)
+		return
+	_batches.clear()
+	_key = terrain.geometry_key
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.55
 	trunk.bottom_radius = 1.0
@@ -43,7 +59,7 @@ func build(terrain: Terrain) -> void:
 	for z in range(-875,20,3):
 		for i in 16:
 			var x := rng.randf_range(-78,78)
-			var p := Vector3(x,terrain.height_at(x,z),z+rng.randf_range(-1.2,1.2))
+			var p := Vector3(x,0,z+rng.randf_range(-1.2,1.2))
 			p.y = terrain.height_at(p.x,p.z)
 			var d := terrain.nearest(p.x,p.z).x
 			if d < 3.9 or d > 31 or p.y < Terrain.WATER_Y+0.5 or _clearing(p,d):
@@ -142,16 +158,24 @@ func _flush() -> void:
 			t.origin -= origin
 			mm.set_instance_transform(i,t)
 			mm.set_instance_color(i,list[i][1])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.set_meta(&"plant_kind",kind)
-		node.material_override = wind_material if kind in [&"crown",&"grass"] else material
 		if kind in [&"crown",&"grass"]:
 			mm.custom_aabb = mm.get_aabb().grow(0.65)
-		node.position = origin
-		if kind == &"grass":
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.visibility_range_end = 80.0
-			node.visibility_range_end_margin = 12.0
-		add_child(node)
+		var batch := Batch.new()
+		batch.kind = kind
+		batch.origin = origin
+		batch.mesh = mm
+		_batches.append(batch)
+		_attach(batch)
 	groups.clear()
+
+func _attach(batch: Batch) -> void:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch.mesh
+	node.set_meta(&"plant_kind",batch.kind)
+	node.material_override = wind_material if batch.kind in [&"crown",&"grass"] else material
+	node.position = batch.origin
+	if batch.kind == &"grass":
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = 80.0
+		node.visibility_range_end_margin = 12.0
+	add_child(node)

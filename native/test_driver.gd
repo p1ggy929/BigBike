@@ -155,7 +155,7 @@ func start(session: Node) -> void:
 		return
 	room.port = int(OS.get_environment("BB_QA_PORT"))
 	if "--bb-desktop-trace" in OS.get_cmdline_user_args():
-		var trace := preload("res://tests/desktop_bench.gd").new()
+		var trace := preload("res://presentation/desktop_bench.gd").new()
 		add_child(trace)
 		trace.start(session,root)
 

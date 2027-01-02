@@ -85,7 +85,7 @@ func _ready() -> void:
 	_update_camera()
 	print("BIGBIKE scene ready | ", Engine.get_version_info().string, " | ", OS.get_name(), " | ", Room.Info.BUILD, " t_ms=", Time.get_ticks_msec())
 	if "--bb-playtest" in OS.get_cmdline_user_args():
-		var clock := preload("res://tests/playtest_clock.gd").new()
+		var clock := preload("res://presentation/playtest_clock.gd").new()
 		add_child(clock)
 		clock.start(room)
 	if "--bb-observe" in OS.get_cmdline_user_args():

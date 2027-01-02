@@ -21,6 +21,8 @@ parser.add_argument('--campaign', action='store_true', help='Continue from fores
 parser.add_argument('--transfer-only', action='store_true', help='Inject only the finish to exercise transfer rollback')
 parser.add_argument('--app', type=Path, required=True)
 parser.add_argument('--project', type=Path)
+parser.add_argument('--server-release', type=Path, help='Extracted Linux server directory for standalone clients')
+parser.add_argument('--server-engine', type=Path, help='Override Linux executable with matching Godot for PCK testing')
 parser.add_argument('--secure', action='store_true', help='Use temporary localhost TLS credentials for --rooms')
 parser.add_argument('--profile', action='store_true', help='Sample at most two ENet servers on local macOS or Linux')
 parser.add_argument('--rooms', action='store_true', help='Check two private forest rooms on loopback')
@@ -48,7 +50,19 @@ parser.add_argument('--bench-dir', type=Path, help='New directory for rendered h
 parser.add_argument('--bench-quality', type=int, choices=(0,1,2), default=1)
 parser.add_argument('--previous-app',type=Path,help='Compare two local exports, including wrong course and swapped host')
 parser.add_argument('--upgrade-from',type=Path,help='Rehearse install and rollback with a previous standalone build')
+parser.add_argument('--soak-dir', type=Path, help='Run two visible persistent players, preserving CSV traces')
+parser.add_argument('--soak-seconds', type=int, help='Minimum connected ride time, default 1800')
 args = parser.parse_args()
+if args.soak_dir:
+    if any(value for key,value in vars(args).items() if key not in
+           ('app','project','soak_dir','soak_seconds','bench_quality','cycles')) or (
+           args.soak_seconds is not None and args.soak_seconds < 1):
+        parser.error('--soak-dir accepts only --app, --project, --bench-quality and positive --soak-seconds')
+    args.route = 'forest'
+    args.soak_dir = args.soak_dir.resolve()
+    args.soak_dir.mkdir(parents=True)
+elif args.soak_seconds is not None:
+    parser.error('--soak-seconds requires --soak-dir')
 if args.upgrade_from:
     if any(value for key,value in vars(args).items() if key not in ('app','upgrade_from','bench_quality','cycles')):
         parser.error('--upgrade-from uses two standalone clients with no other modes')
@@ -85,11 +99,13 @@ if args.secure and not args.rooms:
     parser.error('--secure requires --rooms')
 if args.rooms and (args.adventure or args.clean_ride):
     parser.error('--rooms --finish uses its own joint reset and rejoin scenario')
-if args.rooms and (args.dedicated or not args.project or args.route != 'forest'):
-    parser.error('--rooms requires --project native --route forest without --dedicated')
-if args.dedicated:
-    if not args.project or args.route != 'forest':
-        parser.error('--dedicated requires --project native --route forest')
+if args.server_engine and not args.server_release:
+    parser.error('--server-engine requires --server-release')
+if args.server_release and (args.project or not (args.rooms or args.dedicated)):
+    parser.error('--server-release requires --rooms or --dedicated without --project')
+if args.rooms or args.dedicated:
+    if args.rooms and args.dedicated or args.route != 'forest' or not (args.project or args.server_release):
+        parser.error('choose --rooms or --dedicated with --route forest and --project or --server-release')
 if args.swap_legs and not args.clean_ride:
     parser.error('--swap-legs requires --clean-ride')
 if args.clean_ride and (args.route not in ('forest','forest-jump') or args.adventure or args.signals_only
@@ -154,6 +170,9 @@ class Client:
         if args.bench_dir and name == 'one':
             cmd.extend(['--resolution','1920x1080','--disable-vsync'])
             (self.path/'presentation.cfg').write_text(f'[display]\nquality={args.bench_quality}\n[audio]\nmute=true\n',encoding='utf-8')
+        elif args.soak_dir:
+            cmd.extend(['--resolution','1280x720','--max-fps','60'])
+            (self.path/'presentation.cfg').write_text(f'[display]\nquality={args.bench_quality}\n[audio]\nmute=false\n',encoding='utf-8')
         elif not args.capture_dir or name in ['spare', 'wrong']:
             cmd.append('--headless')
         if args.project:
@@ -164,7 +183,7 @@ class Client:
         if route in ('forest', 'forest-jump'):
             cmd.append('res://levels/forest_bridge/forest_bridge.tscn')
         cmd.extend(['--', '--bb-test'])
-        if args.bench_dir and name == 'one':
+        if args.soak_dir or (args.bench_dir and name == 'one'):
             cmd.append('--bb-desktop-trace')
         if args.gate_relay:
             cmd.append('--bb-try-gate')
@@ -1263,13 +1282,34 @@ def suite(a,b,c=None):
     relay_pair(b, a)
 
 
+def server_command(directory):
+    if not args.server_release:
+        if directory:
+            return [sys.executable, Path(__file__).with_name('room_service.py').resolve(),
+                    '--app', args.app.resolve(), '--project', args.project.resolve()]
+        return [args.app.resolve(), '--headless', '--path', args.project.resolve(),
+                'res://server/forest_server.tscn']
+    base = args.server_release.resolve(strict=True)
+    manifest = json.loads((base/'manifest.json').read_bytes())
+    if manifest['mode'] != 'Release' or manifest['target'] != 'Linux Server':
+        raise ValueError('expected Linux server Release')
+    binary = (args.server_engine or base/'BigBikeServer.x86_64').resolve(strict=True)
+    if directory:
+        command = [sys.executable, base/'room_service.py', '--app', binary]
+    else:
+        command = [binary, '--headless']
+    if args.server_engine:
+        command += ['--pack' if directory else '--main-pack', base/'BigBikeServer.pck']
+    print('SERVER', 'PCK' if args.server_engine else 'Linux executable', manifest['build'])
+    return command
+
+
 class Server:
     def __init__(self, folder, udp):
         self.path = Path(folder)
         self.path.mkdir()
         self.log = self.path/'server.log'
-        command = [args.app.resolve(), '--headless', '--path', args.project.resolve(),
-                   '--log-file', self.log, 'res://server/forest_server.tscn']
+        command = server_command(False) + ['--log-file', self.log]
         self.p = subprocess.Popen(command, cwd=self.path, stdout=subprocess.DEVNULL,
                                   env=dict(os.environ, BB_SERVER_DIR=str(self.path), BB_SERVER_PORT=str(udp)))
 
@@ -1367,9 +1407,8 @@ def private_rooms(root):
     for key in ('BB_ROOM_HOST','BB_ROOM_CA'):
         os.environ.pop(key, None)  # QA never contacts the configured field service.
     os.environ['BB_DIRECTORY_PORT'] = str(endpoint)
-    command = [sys.executable, Path(__file__).with_name('room_service.py').resolve(),
-               '--app',args.app.resolve(),'--project',args.project.resolve(),'--runtime',work,
-               '--port',str(endpoint),'--ttl','600' if args.finish else '16']
+    command = server_command(True) + ['--runtime',work,'--port',str(endpoint),
+                                      '--ttl','600' if args.finish else '16']
     if args.secure:
         cert, key = Path(root)/'localhost.crt', Path(root)/'localhost.key'
         subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1',
@@ -1667,6 +1706,10 @@ def restart_pair(root):
 
 
 with tempfile.TemporaryDirectory() as root:
+    if args.soak_dir:
+        from soak import run
+        run(Client, args.soak_dir, args.soak_seconds or 1800)
+        sys.exit(0)
     if args.upgrade_from:
         from upgrade_probe import run
         run(Client,root,args.upgrade_from,args.app)

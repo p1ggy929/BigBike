@@ -1,6 +1,7 @@
 extends Node
 ## Only the authority chooses a destination. A vote is not a load receipt.
 ## The old world stays live until each occupied slot has built the new world.
+const Directory = preload("res://net/private_rooms.gd")
 const Catalog = preload("res://levels/catalog.gd")
 const Road = preload("res://levels/trail_road.gd")
 const TIMEOUT_MS := 15000
@@ -116,7 +117,8 @@ func _build(generation: int) -> void:
 func _ready_to_swap(ok: bool) -> void:
 	loaded = ok
 	if not room.server:
-		_receipt.rpc_id(1, serial, _config if ok else "")
+		if Directory.can_send(multiplayer,1):
+			_receipt.rpc_id(1, serial, _config if ok else "")
 	elif not ok:
 		abort("加载失败，请重试")
 	else:
@@ -160,7 +162,7 @@ func cancel() -> void:
 		return
 	if room.server:
 		abort("已取消换关")
-	else:
+	elif Directory.can_send(multiplayer,1):
 		_cancel.rpc_id(1, serial)
 
 @rpc("any_peer","call_remote","reliable")

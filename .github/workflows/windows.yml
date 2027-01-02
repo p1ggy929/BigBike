@@ -59,7 +59,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
           $dir = "$env:BB_OUT/$version/Release/windows"
           Get-Content "$dir/manifest.json"
-          python tools/test_lan.py --app "$dir/BigBike.exe" --finish --phase-trace "$dir/phase.jsonl"
+          python tools/test_package_release.py
+          if ($LASTEXITCODE -ne 0) { throw 'Archive regression failed' }
+          python tools/check_windows_release.py "$env:BB_OUT/$version/Release" "$env:BB_OUT/check"
+          if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed' }
+          $clean = "$env:BB_OUT/check/clean"
+          $env:BB_QA_DIR = "$env:BB_OUT/check/profile"
+          New-Item -ItemType Directory -Path $env:BB_QA_DIR
+          $p = Start-Process "$clean/BigBike.exe" -WorkingDirectory $clean -PassThru -Wait -ArgumentList '--headless','--quit-after','10','--log-file','boot.log','--','--bb-field'
+          Get-Content "$clean/boot.log"
+          if ($p.ExitCode -ne 0 -or !(Select-String -SimpleMatch "Windows | $version " "$clean/boot.log") -or (Select-String 'ERROR:' "$clean/boot.log")) { throw 'Extracted Release boot failed' }
+          python tools/test_lan.py --app "$clean/BigBike.exe" --finish --phase-trace "$dir/phase.jsonl"
           if ($LASTEXITCODE -ne 0) { throw 'Release LAN test failed' }
           python tools/phase_probe.py "$dir/phase.jsonl"
           if ($LASTEXITCODE -ne 0) { throw 'Crank phase control failed' }

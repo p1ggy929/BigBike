@@ -1,30 +1,28 @@
 # BigBike 开发交接
 
-## 当前交付 · 0.9.0-desktop2
+## 当前交付 · 0.9.0-desktop5
 
-上游基线 e3cdf66 的 [Windows CI](https://github.com/p1ggy929/BigBike/actions/runs/53128710216) 通过。本轮先检查 [PR #7](https://github.com/p1ggy929/BigBike/pull/7)，提交 d93346e 只增两份规划文档，14 项、70 步，链接检查通过，无冲突或阻塞意见，本地合并 84198c0。计划中的 C00 反映旧状态，PR #6 已合并。没有执行 C 阶段教学。合并结果与本轮开发一次推送。接手时按 [AGENTS.md](AGENTS.md) 核实远端 SHA、PR 与本次 Windows CI。
+**手册已推进至 V1.0-05，暂缓发行。** 开发基线 f78a01d 的 [Windows CI](https://github.com/p1ggy929/BigBike/actions/runs/53211156805) 通过。本轮各编号前和交付前查询 open PR（含草稿）均为空，main 与 origin/main 一致。最终交付的 SHA 与 Windows CI 请按 [AGENTS.md](AGENTS.md) 在推送后核验。Windows 工作流现在对解压出的程序执行启动与回环测试。
 
-### 下一步从 V1.0-03 开始
+### 下一步优先补齐发行验收
 
-先看[清单](BigBike-开发清单.md)、[手册 V1.0](BigBike-双平台开发Prompt手册.md#v10)和[升级演练](docs/qa/V1.0-02.md)。准备同一修订的双端候选包、匹配专服和可核验的回退索引。核对权限、架构、资源许可与第三方声明、安装说明、签名与公证。现有试玩 ZIP 只用于隔离测试。未发布、未打标签、未做发行签名或公证。后续仍需 30 分钟稳定性验证和最终发行审查。
+先读[发行清单](RELEASE_CHECKLIST.md)、[开发清单](BigBike-开发清单.md)和[手册末章](BigBike-双平台开发Prompt手册.md#v10)。优先验证 Windows 真机安装、Mac 与 Windows 互换房主和腿位、真实双外网、Windows 升级回退和双机性能。需有授权的服务与可信证书。保留 Intel Mac、Linux 实机、手柄热插拔、真人体验、断电与只读盘验收。尚无发行凭据和资源对外分发结论。未发布、未打标签、未上传二进制。手册没有 V1.0-06，另行规划的林间桥教学尚未启动。
 
-### 本轮入口与结果
+### 本轮入口与证据
 
-本机日志根目录为 builds/desktop.1EV3b1V5/，最终导出位于 out/0.9.0-desktop2/Release/，两端试玩 ZIP 在 playtest2/。Godot 4.5.1 Standard、协议 14，林间桥 v4、雾岭 v1。三个目标的 source_sha256 同为 9e109b4185771c5482abfccf2705d8d236adfc2cdcd92ec030d3fb29940f200b。不同构建号不可混联。不要把本机日志或二进制提交进 Git。
+日志根目录为 builds/release.vRg2rSo8/。最终三端输出在 out/0.9.0-desktop5/Release/，内部归档在 packages5/，解压在 clean5/。Godot 4.5.1 Standard，协议 14，林间桥 v4、雾岭 v1。三端源码摘要 3ad453dd47ed1fa2860f879801051219ff28a02a0f7f610584b7b5251f55568a。桌面 PCK 相同。混合构建号拒绝入房。
 
-- [性能基线](docs/qa/V0.9-01.md)与[场景合批](docs/qa/V0.9-04.md)　用 test_lan.py 的 --bench-dir 分开记录源码和 Release。M5 均衡档 1080p，初始换关峰值 43.555 ms，最终 24.721 ms。雾岭构建 36.292 → 18.871 ms。视口 GPU 读数不可用。
-- [桌面操作](docs/qa/V0.9-02.md)　菜单按 F6 或手柄 Back 打开设置，支持死区、转向反转、提示开关与独立恢复。新增本机 controls.cfg。骑行中的 Back 仍切换协作信号。关掉提示仍显示补救倒计时。
-- [试玩准备](docs/qa/V0.9-03.md)　每人全新解压，Start.command 或 Start.cmd 使用独立 PlaytestData；选择同意才写计时。未招募真人。按观察表独立记录，反馈不得包含身份或房间凭据。
-- [体验验收](docs/qa/V0.9-05.md)　desktop1 静音退出时有 WAV 实例残留，desktop2 改为分别停止静音声部，同路线未再报告残留。audio-physics.log、audio-resume.log、release-phase.log 通过。完整源码 --finish 见 finish-final.log。多房间共用测试档案有只读告警，第一轮加速练习另见 Jolt 作业池告警。
-- [候选矩阵](docs/qa/V1.0-01.md)和[升级回退](docs/qa/V1.0-02.md)　compat-final.log、deploy-final.log、upgrade1.log 通过。用 Mac 两套真实应用隔离演练 0.8.0-coop1 → 0.9.0-desktop2 → 0.8.0-coop1，恢复后重新联机骑到雾岭 CP01。专服用 Mac 引擎启动 Linux PCK。
-- **未测**　Windows 真人桌面与性能、真实只读卷、实体手柄、Linux 二进制、实体跨平台换腿、授权双外网、非静音长时运行。Windows CI 不覆盖现场验收。各编号 QA 均列有复测入口。
+- [V1.0-03 打包](docs/qa/V1.0-03.md)　[打包工具](tools/package_release.py)核验架构、权限、真实 PCK 条目、引擎声明、资源和旧包。见[最终摘要](docs/qa/fixtures/desktop/0.9.0-desktop5-release.json)、package5.log、fresh-check.log。暂存区独立重建的载荷全部一致。Mac 仅临时签名，未公证，Windows 未签名。
+- [V1.0-04 长测](docs/qa/V1.0-04.md)　林间桥复用上一份相同赛道的植被网格，保持风效、节点和可见距离独立。desktop2、desktop3、desktop5 各完成 30 轮双窗口切换、重连与退房。最终版双人骑行 1823.113 秒，每次大厅 1949 个节点。返回林间桥构建约 78 ms，旧版约 155 ms。双窗口骑行帧 P95 约 59 ms，单渲染窗口约 12.85 ms。不同运行条件不可混为同一性能结论，继续跟踪内存上升和换关峰值。
+- [V1.0-05 发行与回退](docs/qa/V1.0-05.md)　desktop3 专服退出信号错误由 desktop4 修复。桌面源码私房退房曾向正在关闭的 WebSocket 发包，desktop5 按连接可写状态过滤发送，座位仍由原断线流程保留。closing-before.log、closing-after.log 与 [关闭测试](native/tests/closing_peer.gd)记录复现和修复。physics5.log、final-matrix.log、additional.log 全部通过。多房间共享测试目录仍有档案只读告警。
+- **回退**　真实 Mac 应用及 Linux 专服均演练 0.8.0-coop1 → desktop5 → 0.8.0-coop1。旧 Mac ZIP 用 ditto 解压到空目录，普通 unzip 产生的 ._ 文件会影响签名校验。先留完整用户目录快照。Linux 使用 Apple 芯片上的断网 x86_64 容器，随包 Release 专服与两份无窗口测试对端联机，见 linux5.log。尚无实体双机和公网证据。
 
 ## 限时接力
 
 - **判定**　[曲柄](native/physics/crank.gd)只在有效发力时重置 `relay`。房主或专用服 60 Hz 计时，首次踩踏前为 −1。第 90 帧开始危险，第 131 帧仍可补踩，第 132 帧[输入层](native/ride/ride_controls.gd)拒绝迟到踩踏，[关卡](native/ride/course_run.gd)记一次跌落并恢复检查点。双方合刹或双轮离地只冻结尚未进入危险的计时。练习暂停及长断暂停冻结物理。
 - **体验**　[车辆](native/physics/bike.gd)通过[操控模型](native/physics/handling.gd)逐渐向上一脚侧倾，补踩后平滑扶正。[面板](native/hud.gd)依据同一份快照显示红条、剩余秒数和接力脚。关提示保留警告。[领骑和 AI](native/ride/riding_line.gd)在滑行时距上一次有效发力达到 1.2 秒后安排轻踩。真人操作见[说明](native/README.md#限时接力)。
 
-历史交付、首次失败与修复见[更新日志](CHANGELOG.md)和[上一版交接](https://github.com/p1ggy929/BigBike/blob/e3cdf66/BigBike_HANDOFF.md)。以下复测命令对应当前构建。
+历史交付、首次失败与修复见[更新日志](CHANGELOG.md)和[上一版交接](https://github.com/p1ggy929/BigBike/blob/f78a01d/BigBike_HANDOFF.md)。以下复测命令对应当前构建。
 
 ## 从仓库根目录复测
 
@@ -35,6 +33,8 @@ mkdir -p "$PWD/builds"
 export TMPDIR="$(mktemp -d "$PWD/builds/qa.XXXXXXXX")"
 export BB_QA_DIR="$TMPDIR" HOME="$TMPDIR/home"
 mkdir -p "$HOME"
+python3 tools/test_package_release.py
+python3 tools/test_soak.py
 python3 tools/test_desktop_report.py
 python3 tools/test_physics.py
 # 可选，打开原生窗口，截图保存到 BB_QA_DIR
@@ -62,14 +62,24 @@ macOS 如需复测基线导出包，在同一终端继续执行。
 
 ```sh
 export BB_OUT="$TMPDIR/out"
-tools/build.sh 0.9.0-desktop2 Release both
-tools/build.sh 0.9.0-desktop2 Release linux
-REL="$BB_OUT/0.9.0-desktop2/Release"
+tools/build.sh 0.9.0-desktop5 Release both
+tools/build.sh 0.9.0-desktop5 Release linux
+REL="$BB_OUT/0.9.0-desktop5/Release"
 python3 tools/candidate.py "$REL" "$TMPDIR/candidate.json"
 python3 tools/package_playtest.py "$REL" "$TMPDIR/playtest"
 python3 tools/test_playtest.py "$TMPDIR/playtest" "$TMPDIR/first-launch"
-python3 tools/test_lan.py --app "$BB_OUT/0.9.0-desktop2/Release/macos/BigBike.app/Contents/MacOS/BigBike" --finish
+python3 tools/test_lan.py --app "$BB_OUT/0.9.0-desktop5/Release/macos/BigBike.app/Contents/MacOS/BigBike" --finish
 ```
+
+如需生成候选 ZIP，在上面新终端继续。BACK 为已保存三份原始归档的目录，当前 Mac 的位置如下。其他电脑需先备齐对应历史包。独立重建时核对新清单后再打包，若与冻结值不同先查差异。
+
+~~~sh
+BACK="$PWD/builds/coop.vMKOutlT/out/0.8.0-coop1/Release"
+python3 tools/package_release.py "$REL" "$BACK" "$TMPDIR/packages" "$TMPDIR/clean" docs/qa/fixtures/desktop/0.9.0-desktop5.json
+APP="$TMPDIR/clean/macos/BigBike.app/Contents/MacOS/BigBike"
+python3 tools/test_lan.py --app "$APP" --soak-dir "$TMPDIR/soak"
+python3 tools/test_lan.py --app "$APP" --route forest --rooms --secure --server-release "$TMPDIR/clean/linux" --server-engine "$GODOT" --finish --campaign
+~~~
 
 Windows 对应的 PowerShell 命令如下。仅做源码验证可停在两项 Python 回归之后。
 
@@ -82,8 +92,8 @@ python tools/test_lan.py --app "$env:GODOT" --project native --finish
 python tools/test_lan.py --app "$env:GODOT" --project native --route forest
 python tools/test_lan.py --app "$env:GODOT" --project native --route forest-jump
 python tools/test_lan.py --app "$env:GODOT" --project native --route mist
-./tools/build.ps1 0.9.0-desktop2 Release windows
-python tools/test_lan.py --app "$env:BB_OUT/0.9.0-desktop2/Release/windows/BigBike.exe" --finish
+./tools/build.ps1 0.9.0-desktop5 Release windows
+python tools/test_lan.py --app "$env:BB_OUT/0.9.0-desktop5/Release/windows/BigBike.exe" --finish
 ```
 
 ## 修改入口与边界

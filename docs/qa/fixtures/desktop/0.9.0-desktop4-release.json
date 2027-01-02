@@ -1,0 +1,32 @@
+{
+  "build": "0.9.0-desktop4",
+  "distribution_signed": false,
+  "notarized": false,
+  "packages": {
+    "BigBike-0.9.0-desktop4-Linux-server-x86_64.zip": {
+      "bytes": 27095138,
+      "sha256": "b23234b068e932199a8d97430acd12c7c6f4c047d5c3374b4c20f94d9ecdc120"
+    },
+    "BigBike-0.9.0-desktop4-Windows-x86_64.zip": {
+      "bytes": 35637933,
+      "sha256": "9c001957fe8d2eca9204d01df8325bd4b3b7d8020f6857c46522dec594bb790f"
+    },
+    "BigBike-0.9.0-desktop4-macOS-Universal2.zip": {
+      "bytes": 64981003,
+      "sha256": "377112fc76d877777a4aaab0e21e9e37bd8ae17ca9047486e517f850d2aa8ed9"
+    }
+  },
+  "protocol": 14,
+  "published": false,
+  "rollback": {
+    "archives": {
+      "BigBike-0.8.0-coop1-Linux.tar.gz": "6c85b899c9f6bb4c89b916f3c6c87c831fe199a15919772c98619d4628509155",
+      "BigBike-0.8.0-coop1-Windows.zip": "8e5141c11f650f30655c43e60169efc0f917bc193de9266ab1544672b1b68d49",
+      "BigBike-0.8.0-coop1-macOS.zip": "b87e76ab12fa3bb2293b26c5bd34d5027cf2e0176e5ee5078c58538bb5b1b7bd"
+    },
+    "build": "0.8.0-coop1",
+    "protocol": 14,
+    "source_sha256": "c7050b4b2837aaca3a2dacc79ebe95e2720dc389d6efe283649d9fee8e0a40ec"
+  },
+  "source_sha256": "b3a3378e92272d8e6b6366461c4ce37ca6536df2b706b035e2e15438b75a97a8"
+}

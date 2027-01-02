@@ -18,7 +18,7 @@ def run(folder, name, fps=60):
         cmd += ['--', '--bb-field']
     if name == 'playtest_check':
         cmd += ['--','--bb-field','--bb-playtest']
-    if name == 'rejoin':
+    if name in ('rejoin','closing_peer'):
         cmd += ['--', '--bb-test']
     if name == 'rates' and os.environ.get('BB_DRAW') == '1':
         cmd += ['--disable-vsync', '--resolution', '480x270']
@@ -41,6 +41,7 @@ def run(folder, name, fps=60):
         'b_storage': 'PASS b_storage',
         'b_retention': 'PASS b_retention',
         'relay': 'relay checks finished',
+        'closing_peer': 'PASS closing WebSocket excluded before disconnect callback',
         'woodland': 'PASS woodland',
         'playtest_check': 'PASS playtest milestones',
         'desktop_options': 'desktop options checks finished',
@@ -133,7 +134,7 @@ if __name__ == '__main__':
         for test in ('bench', 'drive', 'replay', 'window', 'turn', 'brake', 'recovery',
                      'comfort', 'clock_sync', 'transport', 'feedback', 'network',
                      'course_modules', 'ride_config', 'rejoin', 'relay', 'b_identity', 'b_inputs', 'b_receiver', 'b_sync', 'b_profile', 'b_storage', 'b_retention', 'b_lifecycle', 'practice', 'practice_records',
-                     'desktop_input', 'desktop_options', 'playtest_check', 'turn_guide', 'guide_latency', 'trail_segments', 'trail_road', 'branches', 'trail_ride', 'forest_bridge', 'forest_obstacles', 'fork_balance', 'forest_environment', 'forest_gameplay', 'ride_experience',
+                     'desktop_input', 'desktop_options', 'closing_peer', 'playtest_check', 'turn_guide', 'guide_latency', 'trail_segments', 'trail_road', 'branches', 'trail_ride', 'forest_bridge', 'forest_obstacles', 'fork_balance', 'forest_environment', 'forest_gameplay', 'ride_experience',
                      'level_catalog', 'coop_progress', 'woodland', 'rider_asset', 'rider_rig', 'ride_presentation'):
             run(Path(work), test)
         compare_history(Path(work))

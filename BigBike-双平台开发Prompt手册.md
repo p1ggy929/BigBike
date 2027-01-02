@@ -1,6 +1,6 @@
 # BigBike 双平台开发 Prompt 手册
 
-**当前测试构建 `0.9.0-desktop2` 使用协议 14。** [V0.6-05](docs/qa/V0.6-05.md) 已在同机验证 HTTPS 与 WSS 通关，真实外网待验。[车模](docs/qa/V0.7-01.md)、[动作](docs/qa/V0.7-02.md)、[音画](docs/qa/V0.7-03.md)、[画质](docs/qa/V0.7-04.md)与[桌面输入](docs/qa/V0.7-05.md)已做 Mac 本地验证。已接入[合作续关与换关](docs/qa/V0.8-05.md)，[桌面体验验收](docs/qa/V0.9-05.md)和[升级回退](docs/qa/V1.0-02.md)已有本机记录，接下来从 [V1.0-03 候选包](#v10) 开始。保留实体双机、真人首通与手柄验收。历史见[更新日志](CHANGELOG.md)。
+**当前测试构建 `0.9.0-desktop5` 使用协议 14。** [V0.6-05](docs/qa/V0.6-05.md) 已在同机验证 HTTPS 与 WSS 通关，真实外网待验。[车模](docs/qa/V0.7-01.md)、[动作](docs/qa/V0.7-02.md)、[音画](docs/qa/V0.7-03.md)、[画质](docs/qa/V0.7-04.md)与[桌面输入](docs/qa/V0.7-05.md)已做 Mac 本地验证。已接入[合作续关与换关](docs/qa/V0.8-05.md)，[桌面体验验收](docs/qa/V0.9-05.md)和[升级回退](docs/qa/V1.0-02.md)已有本机记录，已执行[候选打包](docs/qa/V1.0-03.md)、[稳定性优化](docs/qa/V1.0-04.md)及[发行验收](docs/qa/V1.0-05.md)的可用测试。下一步按[发行清单](RELEASE_CHECKLIST.md)补测。保留实体双机、真人首通与手柄验收。历史见[更新日志](CHANGELOG.md)。
 
 ## 使用方法
 

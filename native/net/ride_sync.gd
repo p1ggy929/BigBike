@@ -1,6 +1,7 @@
 extends Node
 ## One receiver across rooms and attempts. Only the host maintains a resend window.
 signal outbound(method: StringName, key: String, payload: Variant)
+const Directory = preload("res://net/private_rooms.gd")
 const Receiver = preload("res://net/ride_receiver.gd")
 const WINDOW := 256
 const MAX_BYTES := 1000
@@ -50,7 +51,7 @@ static func decode_motion(wire: Dictionary) -> Dictionary:
 
 func _send(method: StringName, key: String, payload: Variant) -> void:
 	for id in [first_peer,guest]:
-		if id and (not _recipient or id == _recipient):
+		if id and (not _recipient or id == _recipient) and Directory.can_send(multiplayer,id):
 			rpc_id(id, method, key, payload)
 
 func _send_head(mode: String, value: Dictionary) -> void:
@@ -143,7 +144,7 @@ func resume() -> void:
 		_request_missing(head.run_id, receiver.push_batch([]))
 
 func _request_missing(id: String, after: int) -> void:
-	if is_inside_tree() and not multiplayer.is_server():
+	if is_inside_tree() and not multiplayer.is_server() and Directory.can_send(multiplayer,1):
 		_request_since.rpc_id(1, id, after)
 
 @rpc("any_peer","call_remote","reliable")

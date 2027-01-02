@@ -17,6 +17,19 @@ func _ready() -> void:
 	body_size_limit = 512
 	request_completed.connect(_received)
 
+# A closing socket can still occupy its seat until the disconnect callback.
+# Only filter outbound packets. Seat cleanup and reservations belong to Session.
+static func can_send(api: MultiplayerAPI, id: int) -> bool:
+	if not api:
+		return false
+	var sockets := api.multiplayer_peer as WebSocketMultiplayerPeer
+	if not sockets:
+		return true
+	if id not in api.get_peers():
+		return false
+	var peer := sockets.get_peer(id)
+	return peer != null and peer.get_ready_state() == WebSocketPeer.STATE_OPEN
+
 static func valid_code(value: String, size := 8) -> bool:
 	return value.length() == size and value.is_valid_hex_number(false) and not value.begins_with("-") and not value.begins_with("+")
 

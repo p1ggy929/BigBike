@@ -9,6 +9,7 @@ const WATER_Y := -4.4
 # Each scene owns its nodes, shader parameters and spatial queries.
 static var _key := ""
 static var _meshes: Array[ArrayMesh] = []
+var geometry_key := ""
 var rows := {}
 var clearance_rows := {}
 var clearance_cache := {}
@@ -43,13 +44,13 @@ func build(route: Route) -> void:
 					rows[z] = []
 				rows[z].append(p)
 	ground_material.shader = preload("res://levels/forest_bridge/forest_ground.gdshader")
-	var key := route.signature()
-	if key == _key and not _meshes.is_empty():
+	geometry_key = route.signature()
+	if geometry_key == _key and not _meshes.is_empty():
 		for surface in _meshes:
 			_attach(surface)
 		return
 	_meshes.clear()
-	_key = key
+	_key = geometry_key
 	var xs: Array[float] = []
 	for x in range(-220,-76,8):
 		xs.append(float(x))

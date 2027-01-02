@@ -157,9 +157,9 @@ func _targets() -> Array[int]:
 	var ids: Array[int] = []
 	if server:
 		for id in connections:
-			if id != 0:
+			if id != 0 and Directory.can_send(multiplayer,id):
 				ids.append(id)
-	elif guest:
+	elif guest and Directory.can_send(multiplayer,1):
 		ids.append(1)
 	return ids
 
@@ -357,7 +357,7 @@ func _reset_room() -> void:
 	controls = RideControls.new()
 	countdown = 0
 
-func leave(message := "") -> void:
+func leave(message := "", shutting_down := false) -> void:
 	ride_sync.guest = 0
 	ride_sync.first_peer = 0
 	_flush_ride()
@@ -377,7 +377,10 @@ func leave(message := "") -> void:
 		host_retry = false
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	# A terminating server has no lobby to return to. Let the scene tree remove
+	# cached RPC nodes on exit instead of clearing their signals a second time.
+	if not (dedicated and shutting_down):
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_reset_room()
 	server = false
 	notice = message
@@ -675,7 +678,7 @@ func _reopen() -> void:
 		transfer.epoch = epoch
 		transfer.serial = request
 		for i in 2:
-			if connections[i]:
+			if connections[i] and Directory.can_send(multiplayer,connections[i]):
 				seats[i] = previous[i]
 				_issue_ticket(i)
 	_publish()
@@ -806,7 +809,7 @@ func send_signal_request(kind: int) -> void:
 	var reply_to: int = calls.current(1-local_index(),sample.tick).get("until", -1)
 	if server:
 		_apply_call(0, kind, reply_to)
-	else:
+	elif Directory.can_send(multiplayer,1):
 		_call_request.rpc_id(1, attempt, kind, reply_to)
 
 func _apply_call(player: int, kind: int, reply_to: int) -> void:
@@ -826,7 +829,7 @@ func _call_state(token: int, slots: Array) -> void:
 		calls.slots = slots
 
 func act(action: String, value := 0) -> void:
-	if state < State.LOBBY:
+	if state < State.LOBBY or (not server and not Directory.can_send(multiplayer,1)):
 		return
 	if state == State.RUNNING:
 		if action == "rematch" and not practice and sample.get("done", false):
@@ -906,7 +909,7 @@ func _send_input(action: String, value: int) -> void:
 		return
 	if server:
 		stream.enqueue(packet,attempt,Time.get_ticks_msec(),clock.delay())
-	else:
+	elif Directory.can_send(multiplayer,1):
 		_inputs.rpc_id(1,stream.history.slice(-Playback.COPIES))
 
 @rpc("any_peer","call_remote","unreliable",2)
