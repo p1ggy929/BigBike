@@ -4,6 +4,10 @@
 
 **手册已推进至 V1.0-05，暂缓发行。** 开发基线 f78a01d 的 [Windows CI](https://github.com/p1ggy929/BigBike/actions/runs/53211156805) 通过。本轮各编号前和交付前查询 open PR（含草稿）均为空，main 与 origin/main 一致。最终交付的 SHA 与 Windows CI 请按 [AGENTS.md](AGENTS.md) 在推送后核验。Windows 工作流现在对解压出的程序执行启动与回环测试。
 
+### Windows 重建校验修复
+
+c0e6b54 已在 main，[Windows CI 53258920037](https://github.com/p1ggy929/BigBike/actions/runs/53258920037) 在 Release 重建 PCK 校验失败。[复现与修复](docs/qa/V1.0-05.md#windows-重建校验)确认 209 项中仅两个 SVG 的导入纹理不同。Windows 编辑器重建的 PCK 只在 Windows 回归中按独立 SHA-256 核对，原候选清单及打包检查不变。接手先核实修复提交的 Windows CI。新摘要需先逐项查明差异，禁止用重建包覆盖冻结包。
+
 ### 下一步优先补齐发行验收
 
 先读[发行清单](RELEASE_CHECKLIST.md)、[开发清单](BigBike-开发清单.md)和[手册末章](BigBike-双平台开发Prompt手册.md#v10)。优先验证 Windows 真机安装、Mac 与 Windows 互换房主和腿位、真实双外网、Windows 升级回退和双机性能。需有授权的服务与可信证书。保留 Intel Mac、Linux 实机、手柄热插拔、真人体验、断电与只读盘验收。尚无发行凭据和资源对外分发结论。未发布、未打标签、未上传二进制。手册没有 V1.0-06，另行规划的林间桥教学尚未启动。

@@ -1,11 +1,53 @@
 """Negative tests for the release archive boundary. No engine required."""
+import copy
+import json
 import stat
 import tempfile
 import unittest
 from pathlib import Path
 import zipfile
 
+from check_windows_release import verify_frozen
 import package_release as release
+
+
+class WindowsRebuildTest(unittest.TestCase):
+    def setUp(self):
+        folder = release.FIXTURES
+        self.frozen = json.loads((folder/'0.9.0-desktop5.json').read_bytes())
+        self.actual = copy.deepcopy(self.frozen)
+        pin = json.loads((folder/'0.9.0-desktop5-windows-rebuild.json').read_bytes())
+        self.actual['payloads']['windows/BigBike.pck'] = pin['windows_pck_sha256']
+
+    def test_exact_candidate_on_both_hosts(self):
+        for platform in ('darwin', 'win32'):
+            self.assertEqual(verify_frozen(self.frozen, self.frozen, platform), 'frozen candidate')
+
+    def test_reviewed_rebuild_only_on_windows(self):
+        self.assertEqual(verify_frozen(self.actual, self.frozen, 'win32'), 'reviewed Windows rebuild')
+        with self.assertRaisesRegex(ValueError, 'unrecognized Windows PCK'):
+            verify_frozen(self.actual, self.frozen, 'darwin')
+
+    def test_unknown_pack_or_executable(self):
+        for name in ('windows/BigBike.pck', 'windows/BigBike.exe'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                modified = copy.deepcopy(self.actual)
+                modified['payloads'][name] = '0'*64
+                verify_frozen(modified, self.frozen, 'win32')
+
+    def test_wrong_metadata(self):
+        for key in ('build', 'engine', 'source_sha256', 'protocol', 'assets'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'mismatch '+key):
+                verify_frozen(dict(self.actual, **{key: None}), self.frozen, 'win32')
+
+    def test_pin_cannot_follow_a_refreeze(self):
+        refrozen = copy.deepcopy(self.frozen)
+        refrozen['payloads']['windows/BigBike.pck'] = '1'*64
+        with self.assertRaisesRegex(ValueError, 'does not belong'):
+            verify_frozen(self.actual, refrozen, 'win32')
+        self.frozen['source_sha256'] = self.actual['source_sha256'] = '2'*64
+        with self.assertRaisesRegex(ValueError, 'does not belong'):
+            verify_frozen(self.actual, self.frozen, 'win32')
 
 
 class ArchiveTest(unittest.TestCase):
